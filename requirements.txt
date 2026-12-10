@@ -1,0 +1,5 @@
+pypdf>=3.17.0
+sentence-transformers>=2.2.2
+faiss-cpu>=1.7.4
+flask>=3.0.0
+pytest>=7.4.0
