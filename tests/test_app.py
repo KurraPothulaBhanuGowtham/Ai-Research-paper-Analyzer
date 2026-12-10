@@ -112,3 +112,36 @@ def test_query_missing_question_field_returns_400(client, good_pdf):
         )
     resp = client.post("/api/query", json={"not_a_question": "x"})
     assert resp.status_code == 400
+
+
+def test_query_with_json_array_body_returns_400(client, good_pdf):
+    """A JSON body that is not an object is invalid for /api/query -> 400, not 500."""
+    with open(good_pdf, "rb") as f:
+        client.post(
+            "/api/upload",
+            data={"file": (f, "paper.pdf")},
+            content_type="multipart/form-data",
+        )
+    resp = client.post("/api/query", data="[1, 2, 3]", content_type="application/json")
+    assert resp.status_code == 400
+    assert resp.get_json()["success"] is False
+
+
+def test_create_app_caps_upload_body_size():
+    """create_app must reject unbounded request bodies by default."""
+    app = create_app(embedder=FakeEmbedder())
+    assert app.config["MAX_CONTENT_LENGTH"] == 50 * 1024 * 1024
+
+
+def test_upload_oversized_returns_413(good_pdf):
+    """An upload above MAX_CONTENT_LENGTH is rejected before parsing (413)."""
+    app = create_app(embedder=FakeEmbedder())
+    app.config["MAX_CONTENT_LENGTH"] = 10
+    client = app.test_client()
+    with open(good_pdf, "rb") as f:
+        resp = client.post(
+            "/api/upload",
+            data={"file": (f, "paper.pdf")},
+            content_type="multipart/form-data",
+        )
+    assert resp.status_code == 413

@@ -17,6 +17,10 @@ def create_app(embedder: Optional[Any] = None) -> Flask:
     app = Flask(__name__)
     analyzer = RAGAnalyzer(embedder=embedder)
     app.config["ANALYZER"] = analyzer
+    # Reject unbounded request bodies: uploads are read into memory, so a
+    # multi-GB "PDF" would otherwise exhaust RAM before pypdf rejects it.
+    # 413 is returned by Flask for bodies above this cap.
+    app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024  # 50 MB
 
     @app.route("/")
     def index():
@@ -53,7 +57,11 @@ def create_app(embedder: Optional[Any] = None) -> Flask:
 
     @app.route("/api/query", methods=["POST"])
     def query():
-        payload = request.get_json(silent=True) or {}
+        payload = request.get_json(silent=True)
+        # A JSON body that is not an object (array, string, number, null) is
+        # invalid for this endpoint; treat it like a missing payload -> 400.
+        if not isinstance(payload, dict):
+            payload = {}
         question = payload.get("question")
         if not question or not isinstance(question, str):
             return jsonify({"success": False, "error": "'question' field is required."}), 400

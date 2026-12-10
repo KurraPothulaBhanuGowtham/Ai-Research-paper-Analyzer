@@ -73,3 +73,42 @@ def test_build_index_replaces_previous_data():
     # "aaaa" ([4,0,0,1]) is L2^2=9 from query "a" ([1,0,0,1]);
     # "bbbb" ([0,4,0,1]) is L2^2=25. No tie.
     assert results[0]["text"] == "aaaa"
+
+
+def test_search_blocks_while_lock_held():
+    """search() must serialize on the store lock so a query can never pair a
+    freshly swapped chunks list with the previous FAISS index (or vice
+    versa, which IndexError'd on a threaded server)."""
+    import threading
+
+    store = VectorStore(dim=FakeEmbedder.dim, embedder=FakeEmbedder())
+    store.build_index(["aaa", "bbb"])
+    done = threading.Event()
+
+    def do_search():
+        store.search("aaa", top_k=1)
+        done.set()
+
+    worker = threading.Thread(target=do_search)
+    with store._lock:  # RED before fix: no _lock attribute
+        worker.start()
+        assert not done.wait(0.5), "search() must block while the lock is held"
+    assert done.wait(5), "search() must finish after the lock is released"
+
+
+def test_build_index_blocks_while_lock_held():
+    """build_index() must take the same lock as search()."""
+    import threading
+
+    store = VectorStore(dim=FakeEmbedder.dim, embedder=FakeEmbedder())
+    done = threading.Event()
+
+    def do_build():
+        store.build_index(["aaa", "bbb"])
+        done.set()
+
+    worker = threading.Thread(target=do_build)
+    with store._lock:  # RED before fix: no _lock attribute
+        worker.start()
+        assert not done.wait(0.5), "build_index() must block while the lock is held"
+    assert done.wait(5), "build_index() must finish after the lock is released"
