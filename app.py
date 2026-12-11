@@ -251,4 +251,5 @@ if __name__ == "__main__":
     # use_reloader=False prevents Flask from spawning a second process, which
     # on Windows triggers WinError 1455 (pagefile exhausted) when both try to
     # map PyTorch's large DLLs into memory simultaneously.
-    app.run(debug=True, use_reloader=False, port=5000)
+    # $PORT is what PaaS hosts (Render) inject; 5000 is the local default.
+    app.run(debug=True, use_reloader=False, port=int(os.environ.get("PORT", 5000)))

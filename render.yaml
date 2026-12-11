@@ -1,0 +1,16 @@
+# Render blueprint — "New Web Service" → import this repo, or "Deploy from Blueprint".
+# This is the hosting that actually works for this app: a long-lived Python
+# process (not serverless), so the SQLite DB, in-memory FAISS index, and the
+# model cache all persist for the life of the service.
+services:
+  - type: web
+    name: ai-paper-analyzer
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /login
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
