@@ -12,6 +12,20 @@ def db():
     database.close()
 
 
+def test_database_falls_back_to_writable_temp_when_path_unusable(tmp_path):
+    """Serverless runtimes (Vercel) expose a read-only / no-data path.
+
+    Pointing the store at a directory that does not exist makes
+    sqlite3 refuse to open the file; the store must then fall back to a
+    writable temp file so users and papers can still be created, rather
+    than crashing the whole app at import time.
+    """
+    db = Database(str(tmp_path / "does_not_exist" / "data.db"))
+    user_id = db.create_user("vercel", "hash")
+    assert user_id >= 1
+    assert db.get_user_by_username("vercel")["username"] == "vercel"
+
+
 def test_create_user_returns_id_and_exists(db):
     uid = db.create_user("ada", "hashed")
     assert isinstance(uid, int) and uid >= 1

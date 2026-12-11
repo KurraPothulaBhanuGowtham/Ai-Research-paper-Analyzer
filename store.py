@@ -5,7 +5,9 @@ One Database instance owns a single connection (check_same_thread=False,
 guarded by a lock) so it also works against an in-memory DB in tests.
 """
 
+import os
 import sqlite3
+import tempfile
 import threading
 from datetime import datetime, timezone
 from typing import Optional
@@ -23,7 +25,20 @@ class Database:
         self._lock = threading.RLock()
         # A shared, cross-thread connection keeps :memory: working in tests and
         # is safe here because every access is serialized by self._lock.
-        self._conn = sqlite3.connect(self.path, check_same_thread=False)
+        #
+        # Serverless hosts (Vercel) run with a read-only filesystem, so the
+        # on-disk path can be unusable. In that case open a temp file that the
+        # process can actually write to, so users/papers still persist for the
+        # life of the (warm) container. The temp file is tracked so close()
+        # can delete it; if the process dies it is cleaned up by the OS.
+        self._temp_file = None
+        try:
+            self._conn = sqlite3.connect(self.path, check_same_thread=False)
+        except sqlite3.OperationalError:
+            self._temp_file = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+            self.path = self._temp_file.name
+            self._temp_file.close()
+            self._conn = sqlite3.connect(self.path, check_same_thread=False)
         self._conn.execute("PRAGMA foreign_keys = ON")
         self._init_schema()
 
@@ -55,6 +70,12 @@ class Database:
     def close(self) -> None:
         with self._lock:
             self._conn.close()
+        if self._temp_file:
+            try:
+                os.unlink(self._temp_file)
+            except OSError:
+                pass
+            self._temp_file = None
 
     # ---------- users ----------
 

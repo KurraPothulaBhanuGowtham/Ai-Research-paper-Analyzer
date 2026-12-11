@@ -7,6 +7,7 @@ RAGAnalyzer, all sharing one embedder so the model is loaded once.
 """
 
 import os
+import tempfile
 from functools import wraps
 from typing import Any, Optional
 
@@ -34,6 +35,12 @@ def create_app(
                defaults to the shared "data.db" file.
     """
     load_env_file()
+    # On serverless hosts the default Hugging Face cache dir may be read-only.
+    # If we land in a non-writable temp dir (Vercel's /tmp is writable), route
+    # the model download there so import can't crash on a missing cache.
+    _hf_cache = tempfile.gettempdir()
+    os.environ.setdefault("HF_HOME", _hf_cache)
+    os.environ.setdefault("TRANSFORMERS_CACHE", _hf_cache)
     app = Flask(__name__)
     app.secret_key = os.environ.get("SECRET_KEY") or "winter-micro-dev-secret"
     # Reject unbounded request bodies: uploads are read into memory, so a
