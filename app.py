@@ -242,9 +242,13 @@ def create_app(
 
 EMBED_DIM_NAME = "all-MiniLM-L6-v2"
 
+# Top-level instance so serverless platforms (Vercel) can import `app:app`.
+# Built once at import time; the local CLI below reuses it instead of a second
+# app (a second create_app() would load the model a second time).
+app = create_app()
 
 if __name__ == "__main__":
     # use_reloader=False prevents Flask from spawning a second process, which
     # on Windows triggers WinError 1455 (pagefile exhausted) when both try to
     # map PyTorch's large DLLs into memory simultaneously.
-    create_app().run(debug=True, use_reloader=False, port=5000)
+    app.run(debug=True, use_reloader=False, port=5000)
