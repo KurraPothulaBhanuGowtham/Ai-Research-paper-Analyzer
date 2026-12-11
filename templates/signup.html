@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create account — AI Research Paper Analyzer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600;6..72,700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="auth">
+        <div class="auth-card">
+            <div class="brand">
+                <div class="mark" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                </div>
+                <h1>AI Research Paper Analyzer</h1>
+            </div>
+            <p class="auth-sub">Create your reading desk. It takes a few seconds.</p>
+
+            <form class="auth-form" id="signup-form" novalidate>
+                <div class="auth-field">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" autocomplete="username" required>
+                </div>
+                <div class="auth-field">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" autocomplete="new-password" required>
+                    <small class="auth-field-hint">At least 6 characters.</small>
+                </div>
+                <button type="submit" class="auth-submit" id="submit-btn">Create account</button>
+                <p class="auth-error" id="auth-error" role="alert"></p>
+            </form>
+
+            <p class="auth-alt">Already have an account? <a href="{{ url_for('login_page') }}">Sign in</a></p>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var form = document.getElementById("signup-form");
+            var error = document.getElementById("auth-error");
+            var btn = document.getElementById("submit-btn");
+
+            form.addEventListener("submit", function (e) {
+                e.preventDefault();
+                error.textContent = "";
+                btn.disabled = true;
+                fetch("/api/signup", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        username: document.getElementById("username").value,
+                        password: document.getElementById("password").value
+                    })
+                })
+                    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                    .then(function (res) {
+                        if (res.ok) {
+                            // Sign them straight in, then off to the desk.
+                            return fetch("/api/login", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                    username: document.getElementById("username").value,
+                                    password: document.getElementById("password").value
+                                })
+                            }).then(function () { window.location.href = "/"; });
+                        }
+                        error.textContent = res.j.error || "Could not create the account.";
+                        btn.disabled = false;
+                    })
+                    .catch(function () {
+                        error.textContent = "Something went wrong. Try again.";
+                        btn.disabled = false;
+                    });
+            });
+        })();
+    </script>
+</body>
+</html>

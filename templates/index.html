@@ -15,9 +15,16 @@
             <h1>AI Research Paper Analyzer</h1>
             <p class="site-sub">Upload a research paper, then ask it questions. Answers come with the passages they came from.</p>
         </div>
-        <div class="doc-badge" id="doc-badge" hidden>
-            <span class="dot" aria-hidden="true"></span>
-            <span id="doc-badge-name">no document</span>
+        <div class="header-right">
+            <div class="doc-badge" id="doc-badge" hidden>
+                <span class="dot" aria-hidden="true"></span>
+                <span id="doc-badge-name">no document</span>
+            </div>
+            <div class="header-actions">
+                <span class="selftest-result" id="selftest-result" hidden></span>
+                <button type="button" class="btn-quiet" id="selftest-btn">Check model</button>
+                <button type="button" class="btn-quiet" id="logout-btn">Sign out</button>
+            </div>
         </div>
     </header>
 
@@ -49,6 +56,10 @@
                     <dd id="meta-chars">—</dd>
                     <dt>Index segments</dt>
                     <dd id="meta-chunks">—</dd>
+                    <dt>Tables found</dt>
+                    <dd id="meta-tables">—</dd>
+                    <dt>Figures found</dt>
+                    <dd id="meta-figures">—</dd>
                 </dl>
             </div>
 
@@ -73,6 +84,22 @@
                     disabled></textarea>
                 <button type="submit" id="ask-btn" disabled>Ask</button>
             </form>
+        </section>
+
+        <!-- FULL WIDTH: the user's saved papers -->
+        <section class="panel panel-library" aria-labelledby="lib-heading">
+            <div class="lib-head">
+                <h2 id="lib-heading">Your library</h2>
+                <p class="lib-sub">Papers you've uploaded. Pick one to open, or remove it.</p>
+            </div>
+
+            <div class="lib-body" id="lib-body">
+                <div class="lib-loading" id="lib-loading">Loading your library…</div>
+                <div class="lib-empty" id="lib-empty" hidden>
+                    <p>Nothing here yet. Upload a paper and it will be saved for you.</p>
+                </div>
+                <ul class="lib-list" id="lib-list" hidden></ul>
+            </div>
         </section>
     </main>
 
